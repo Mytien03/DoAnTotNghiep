@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>ASL Vision - Trí tuệ nhân tạo</title>
+    <style>
+        body {
+            background-color: #0f172a; color: #f8fafc; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center;
+            height: 100vh; box-sizing: border-box; overflow: hidden;
+        }
+        .header {
+            width: 100%; max-width: 1200px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;
+        }
+        .header h1 { color: #10b981; margin: 0; font-size: 24px; }
+        .status { background: #064e3b; color: #34d399; padding: 8px 16px; border-radius: 20px; font-weight: bold; font-size: 14px; }
+
+        .main-container {
+            display: flex; gap: 20px; width: 100%; max-width: 1200px; flex: 1; min-height: 0;
+        }
+
+        /* KHUNG CAMERA (Bên trái) */
+        .camera-box {
+            flex: 1.4; background: #1e293b; padding: 20px; border-radius: 12px; border: 2px solid #334155;
+            transition: border-color 0.2s; display: flex; flex-direction: column; justify-content: space-between;
+        }
+        .camera-box.success-flash { border-color: #10b981; box-shadow: 0 0 20px rgba(16, 185, 129, 0.4); }
+        #resultImage { width: 100%; height: calc(100% - 40px); border-radius: 8px; background: #000; object-fit: contain; }
+
+        /* KHUNG CHỨC NĂNG TẬP TRUNG (Bên phải) */
+        .info-box-single {
+            flex: 1; background: #1e293b; padding: 20px; border-radius: 12px; border: 1px solid #334155;
+            display: flex; flex-direction: column; gap: 15px; min-height: 0; overflow: hidden;
+        }
+
+        .section-title { font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+
+        /* Ô Ký tự lớn */
+        .char-output { font-size: 42px; font-weight: bold; color: #fff; text-align: center; background: #0f172a; padding: 10px; border-radius: 8px; }
+
+        select.context-switcher {
+            width: 100%; padding: 10px; border-radius: 8px; background-color: #0f172a;
+            color: #10b981; border: 1px solid #475569; font-weight: bold; font-size: 14px; outline: none;
+        }
+
+        /* Ô VĂN BẢN ĐƯỢC DỊCH - Đã khóa cứng chiều cao cố định */
+        .text-output-container {
+            background: #0f172a; padding: 12px; border-radius: 8px; min-height: 70px; max-height: 70px;
+            display: flex; align-items: center; justify-content: flex-start; overflow: hidden;
+        }
+        .text-output {
+            font-size: 26px; font-weight: bold; color: #10b981; word-break: break-all; width: 100%;
+            line-height: 1.2; transition: font-size 0.1s ease; /* Hiệu ứng đổi size chữ mượt */
+        }
+
+        .btn-speak { background: #10b981; color: #fff; padding: 12px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.2s; width: 100%; }
+        .btn-speak:hover { background: #059669; }
+
+        /* Bảng thông số gọn gàng */
+        .metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+        .metric-item { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 6px 10px; display: flex; justify-content: space-between; align-items: center; }
+        .metric-label { font-size: 11px; color: #94a3b8; }
+        .metric-value { font-size: 13px; color: #10b981; font-weight: bold; }
+
+        /* Lịch sử */
+        .history-container { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+        #historyList { list-style-type: none; padding: 0; margin: 0; color: #cbd5e1; font-size: 13px; overflow-y: auto; flex: 1; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>✨ ASL Vision Local</h1>
+        <div class="status">● Hệ thống Sẵn sàng</div>
+    </div>
+
+    <div class="main-container">
+        <div class="camera-box" id="camBox">
+            <video id="videoElement" autoplay playsinline style="display:none;"></video>
+            <canvas id="canvasElement" style="display:none;"></canvas>
+            <img id="resultImage" alt="Đang khởi động Camera..." />
+            <p style="text-align: center; color: #94a3b8; font-size: 13px; margin: 5px 0 0 0;">
+                Hãy đảm bảo bàn tay của bạn nằm gọn trong khung hình và đủ ánh sáng.
+            </p>
+        </div>
+
+        <div class="info-box-single">
+            <div>
+                <div class="section-title">Chế độ dịch thuật</div>
+                <select id="contextSelect" class="context-switcher">
+                    <option value="basic">Gõ từng chữ (Cơ bản)</option>
+                    <option value="airport">Sân bay (Đoán từ)</option>
+                    <option value="hospital">Bệnh viện (Đoán từ)</option>
+                </select>
+            </div>
+
+            <div>
+                <div class="section-title">Ký tự đang thấy</div>
+                <div class="char-output" id="currentChar">-</div>
+            </div>
+
+            <div>
+                <div class="section-title">Thông số thời gian thực</div>
+                <div class="metric-grid">
+                    <div class="metric-item"><span class="metric-label">FPS hiện tại</span><span class="metric-value" id="fpsNow">-</span></div>
+                    <div class="metric-item"><span class="metric-label">FPS trung bình</span><span class="metric-value" id="fpsAvg">-</span></div>
+                    <div class="metric-item"><span class="metric-label">Độ trễ phản hồi</span><span class="metric-value" id="latencyNow">-</span></div>
+                    <div class="metric-item"><span class="metric-label">Độ trễ TB</span><span class="metric-value" id="latencyAvg">-</span></div>
+                    <div class="metric-item"><span class="metric-label">Server</span><span class="metric-value" id="serverTime">-</span></div>
+                    <div class="metric-item"><span class="metric-label">Suy luận</span><span class="metric-value" id="inferTime">-</span></div>
+                </div>
+            </div>
+
+            <div>
+                <div class="section-title">Văn bản được dịch</div>
+                <div class="text-output-container">
+                    <div class="text-output" id="translatedText"></div>
+                </div>
+            </div>
+
+            <button class="btn-speak" onclick="speakText()">🔊 Đọc câu</button>
+
+            <div class="history-container">
+                <div class="section-title">Lịch sử hội thoại</div>
+                <ul id="historyList"></ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let confirmedText = "";
+
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playBeep() {
+            if(audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.type = 'sine'; osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.15);
+        }
+
+        function speakText() {
+            if (!confirmedText) return;
+            const utterance = new SpeechSynthesisUtterance(confirmedText);
+            utterance.lang = 'en-US';
+            utterance.rate = 0.9;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // TỰ ĐỘNG THU NHỎ CHỮ KHI CHỮ QUÁ DÀI (Hàm bổ sung mới)
+        function autoShrinkText() {
+            const el = document.getElementById('translatedText');
+            const len = el.innerText.length;
+            if (len < 15) {
+                el.style.fontSize = "26px";
+            } else if (len >= 15 && len < 30) {
+                el.style.fontSize = "20px";
+            } else if (len >= 30 && len < 50) {
+                el.style.fontSize = "15px";
+            } else {
+                el.style.fontSize = "12px"; // Nhỏ nhất để không vỡ khung
+            }
+        }
+
+        var video = document.getElementById('videoElement');
+        var canvas = document.getElementById('canvasElement');
+        var context = canvas.getContext('2d');
+        var resultImage = document.getElementById('resultImage');
+        var camBox = document.getElementById('camBox');
+        var contextSelect = document.getElementById('contextSelect');
+
+        var totalFrames = 0;
+        var totalLatency = 0;
+        var totalFps = 0;
+
+        function updateRealtimeMetrics(clientLatencyMs, serverMs, inferMs) {
+            totalFrames += 1;
+            totalLatency += clientLatencyMs;
+            var fpsNow = clientLatencyMs > 0 ? 1000 / clientLatencyMs : 0;
+            totalFps += fpsNow;
+            var fpsAvg = totalFps / totalFrames;
+            var latencyAvg = totalLatency / totalFrames;
+
+            document.getElementById('fpsNow').innerText = fpsNow.toFixed(2);
+            document.getElementById('fpsAvg').innerText = fpsAvg.toFixed(2);
+            document.getElementById('latencyNow').innerText = clientLatencyMs.toFixed(0) + " ms";
+            document.getElementById('latencyAvg').innerText = latencyAvg.toFixed(0) + " ms";
+            document.getElementById('serverTime').innerText = serverMs ? Number(serverMs).toFixed(0) + " ms" : "-";
+            document.getElementById('inferTime').innerText = inferMs ? Number(inferMs).toFixed(0) + " ms" : "-";
+        }
+
+        navigator.mediaDevices.getUserMedia({ video: true })
+            .then(function(stream) {
+                video.srcObject = stream;
+                setTimeout(sendFrame, 1500);
+            }).catch(function(err) {
+                alert("Lỗi: Không thể mở Camera!");
+            });
+
+        function sendFrame() {
+            if (video.readyState === video.HAVE_ENOUGH_DATA) {
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                context.drawImage(video, 0, 0, canvas.width, canvas.height);
+                var data = canvas.toDataURL('image/jpeg', 0.6);
+                var currentContext = contextSelect.value;
+                var clientStart = performance.now();
+
+                fetch('/detect', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ image: data, context: currentContext })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    var clientEnd = performance.now();
+                    var clientLatencyMs = clientEnd - clientStart;
+
+                    updateRealtimeMetrics(clientLatencyMs, data.server_time_ms, data.inference_time_ms);
+
+                    if (data.image) resultImage.src = data.image;
+                    document.getElementById('currentChar').innerText = data.temp_char || "-";
+
+                    confirmedText = data.current_text;
+                    let displayText = data.current_text;
+                    if (data.suggestion) {
+                        displayText += `<span style="color: #64748b; font-style: italic;">${data.suggestion}</span>`;
+                    }
+                    document.getElementById('translatedText').innerHTML = displayText;
+
+                    // Kích hoạt tính năng co chữ ngay khi nhận text mới
+                    autoShrinkText();
+
+                    if (data.locked_char) {
+                        playBeep();
+                        camBox.classList.add('success-flash');
+                        setTimeout(() => camBox.classList.remove('success-flash'), 300);
+                    }
+                    setTimeout(sendFrame, 100);
+                })
+                .catch(err => setTimeout(sendFrame, 1000));
+            } else {
+                setTimeout(sendFrame, 100);
+            }
+        }
+    </script>
+</body>
+</html>

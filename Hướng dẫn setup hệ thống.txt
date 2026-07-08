@@ -1,0 +1,41 @@
+Hướng dẫn setup hệ thống
+1. Cài đặt hệ điều hành cho Raspberry Pi
+	Lấy thẻ nhớ microSD gắn vào máy tính.
+	Tải và cài đặt phần mềm Raspberry Pi Imager.
+	Mở phần mềm và tiến hành cấu hình:
+	Chọn hệ điều hành (Raspberry Pi OS).
+	Thiết lập:
+		Tên thiết bị (hostname)
+		Tài khoản và mật khẩu Raspberry Pi
+		Cấu hình WiFi (SSID và mật khẩu)
+		Múi giờ và bàn phím 
+		Ghi hệ điều hành (Write) vào thẻ nhớ.
+2. Khởi động Raspberry Pi
+	Sau khi ghi xong, tháo thẻ nhớ và lắp vào Raspberry Pi 4.
+	Cấp nguồn cho thiết bị.
+	Raspberry Pi tự động khởi động và kết nối vào WiFi đã cấu hình.
+	Kiểm tra IP của thiết bị trên router hoặc phần mềm quét IP.
+3. Kết nối và lập trình qua VS Code (SSH)
+	Mở Visual Studio Code trên máy tính.
+	Cài extension Remote - SSH.
+	Kết nối tới Raspberry Pi bằng IP:
+	Chọn “Remote-SSH: Connect to Host”
+	Nhập dạng: pi@<IP_address>
+	Chọn hệ điều hành Linux khi được yêu cầu.
+	Nhập mật khẩu Raspberry Pi để xác thực.
+	Sau khi kết nối thành công, VS Code sẽ mở môi trường lập trình trực tiếp trên Raspberry Pi.
+4. Thiết lập môi trường và lập trình hệ thống
+	Cài đặt các thư viện cần thiết cho hệ thống:
+	Thư viện camera (libcamera)
+	Thư viện OLED (I2C driver)
+	Các thư viện Python cần dùng 
+	Kiểm tra kết nối phần cứng:
+		Camera module hoạt động
+		OLED hiển thị đúng qua I2C
+	Tạo project và tổ chức code:
+		main.py: chương trình chính
+5. Vận hành hệ thống
+	Chạy file main:  python main.py
+	Theo dõi dữ liệu từ camera và hiển thị trên OLED.
+	Kiểm tra độ ổn định hệ thống khi chạy liên tục.
+	Vì code là vòng lặp vô hạn, muốn dừng code thì bấm Ctrl C
